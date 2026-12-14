@@ -46,22 +46,16 @@ def get_schedule(year: int) -> list[str]:
     return fetch_season_schedule(year)
 
 
-@st.cache_resource(show_spinner=False)
-def load_race_data(year: int, race_name: str):
-    """Load and cache the raw FastF1 race session."""
-    return load_race_session(year, race_name)
+@st.cache_data(show_spinner=False)
+def load_strategy_payload(year: int, race_name: str):
+    """Load telemetry and cache the processed data for this race."""
+    return process_telemetry_pipeline(load_race_session(year, race_name))
 
 
 @st.cache_resource(show_spinner=False)
 def get_model():
     """Load and memoize the pre-trained Global XGBoost model."""
     return load_global_model()
-
-
-@st.cache_data(show_spinner=False)
-def process_pipeline(year: int, race: str, _session):
-    """Execute cleaning, weather merging, feature engineering, and baseline preparation."""
-    return process_telemetry_pipeline(_session)
 
 
 # --- STRATEGY DASHBOARD VIEW ---
@@ -73,11 +67,10 @@ def render_strategy_dashboard():
 
     with st.spinner(f"Downloading telemetry for {st.session_state['race']}..."):
         try:
-            session = load_race_data(st.session_state["year"], st.session_state["race"])
+            backend_payload, error_msg = load_strategy_payload(st.session_state["year"], st.session_state["race"])
         except RaceTelemetryUnavailable as exc:
             st.warning(f"{exc} Check the app's FastF1 credentials or try another race.")
             return
-        backend_payload, error_msg = process_pipeline(st.session_state["year"], st.session_state["race"], session)
 
     if error_msg:
         st.error(error_msg)

@@ -11,6 +11,7 @@ from typing import Any
 import fastf1
 import pandas as pd
 from fastf1.exceptions import DataNotLoadedError
+from requests.exceptions import RequestException
 
 from pipeline.features import apply_feature_engineering
 from pipeline.baseline import prepare_ml_data
@@ -24,6 +25,29 @@ fastf1.Cache.enable_cache(CACHE_DIR)
 
 class RaceTelemetryUnavailable(RuntimeError):
     """FastF1 did not provide the data required for strategy analysis."""
+
+
+def timing_archive_error(session) -> str | None:
+    """Check the official response when FastF1 reports missing session data."""
+    try:
+        response = fastf1.Cache.requests_get(
+            f"https://livetiming.formula1.com{session.api_path}TrackStatus.jsonStream",
+            timeout=10,
+        )
+    except RequestException:
+        return "The hosted app could not reach Formula 1’s timing archive."
+
+    status = response.status_code
+    if status in (401, 403):
+        return (
+            f"Formula 1 denied access to the timing archive (HTTP {status}). "
+            "Verify that the account in Streamlit Secrets has an active F1 TV Access, Pro, or Premium subscription."
+        )
+    if status == 404:
+        return "Formula 1’s timing archive has no track status file for this race (HTTP 404)."
+    if status != 200:
+        return f"Formula 1’s timing archive returned HTTP {status} for track status."
+    return None
 
 
 def require_strategy_telemetry(session) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
@@ -53,7 +77,13 @@ def load_race_session(season: int, race: str):
         raise RaceTelemetryUnavailable("This race has no bundled telemetry. Select an archived race.")
     session = fastf1.get_session(season, race, 'R')
     session.load(weather=True, messages=False, telemetry=False)
-    require_strategy_telemetry(session)
+    try:
+        require_strategy_telemetry(session)
+    except RaceTelemetryUnavailable as exc:
+        upstream_error = timing_archive_error(session)
+        if upstream_error:
+            raise RaceTelemetryUnavailable(upstream_error) from exc
+        raise
     return session
 
 

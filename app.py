@@ -69,7 +69,7 @@ def render_strategy_dashboard():
         try:
             backend_payload, error_msg = load_strategy_payload(st.session_state["year"], st.session_state["race"])
         except RaceTelemetryUnavailable as exc:
-            st.warning(f"{exc} Archived races are available without FastF1 access. Online telemetry requires an active F1 TV Access subscription or higher.")
+            st.warning(f"{exc} You can still run the strategy dashboard using Archived races.")
             return
 
     if error_msg:

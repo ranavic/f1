@@ -26,10 +26,14 @@ def snapshot_only() -> bool:
     return not (os.getenv("F1_USERNAME") and os.getenv("F1_PASSWORD"))
 
 
-def available_seasons() -> list[int]:
-    if snapshot_only():
+def available_seasons(archive_only: bool) -> list[int]:
+    if archive_only:
         return sorted({season for season, _ in SNAPSHOTS}, reverse=True)
     return list(range(2025, 2017, -1))
+
+
+def archived_races(year: int) -> list[str]:
+    return [race for season, race in SNAPSHOTS if season == year]
 
 
 def load_snapshot(season: int, race: str) -> RaceSnapshot | None:

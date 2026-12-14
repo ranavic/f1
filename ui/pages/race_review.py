@@ -27,7 +27,7 @@ from replay.whatif import (
     SHIFT_MAX,
 )
 from pipeline import fetch_season_schedule
-from pipeline.race_snapshots import available_seasons
+from pipeline.race_snapshots import archived_races, available_seasons
 from ui.charts.styling import style_chart
 from ui.metadata import driver_profile
 
@@ -176,7 +176,7 @@ def _render_driver_banner(
     )
 
 
-def render_race_review():
+def render_race_review(archive_only: bool):
     """Main render function for the Post-Race Review tab."""
     st.markdown(
         """
@@ -193,10 +193,10 @@ def render_race_review():
     # -----------------------------------------------------------------------
     with st.container(border=True):
         col_yr, col_gp, col_mode = st.columns([1, 2, 2])
-        seasons = available_seasons()
+        seasons = available_seasons(archive_only)
         year = col_yr.selectbox("Season", seasons, index=seasons.index(2023), key="review_year")
 
-        races_available = load_cached_schedule(year)
+        races_available = archived_races(year) if archive_only else load_cached_schedule(year)
         default_gp_idx = races_available.index("Bahrain Grand Prix") if "Bahrain Grand Prix" in races_available else 0
         gp_name = col_gp.selectbox("Grand Prix", races_available, index=default_gp_idx, key="review_gp")
 

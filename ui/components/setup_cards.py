@@ -8,7 +8,6 @@ the sidebar rail and the main viewport with two-way state sync.
 from typing import Callable
 import streamlit as st
 
-from pipeline.race_snapshots import available_seasons
 from ui.state import sync_season, sync_race
 
 
@@ -18,6 +17,7 @@ def render_race_setup(
     current_race: str,
     schedule_loader: Callable[[int], list[str]],
     on_load_requested: Callable[[int, str], None],
+    seasons: list[int],
 ) -> None:
     """Render the sidebar and main setup panels."""
     st.sidebar.caption("F1 Strategy Engineer")
@@ -25,7 +25,7 @@ def render_race_setup(
 
     sidebar_season = st.sidebar.selectbox(
         "Season",
-        available_seasons(),
+        seasons,
         key="sidebar_season",
         on_change=sync_season,
         args=('sidebar',),
@@ -70,7 +70,7 @@ def render_race_setup(
 
             home_season = st.selectbox(
                 "Season",
-                available_seasons(),
+                seasons,
                 key="home_season",
                 on_change=sync_season,
                 args=('home',),

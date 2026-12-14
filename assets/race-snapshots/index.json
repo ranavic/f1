@@ -23,5 +23,200 @@
     "season": 2025,
     "race": "Bahrain Grand Prix",
     "file": "2025-bahrain.json.gz"
+  },
+  {
+    "season": 2018,
+    "race": "Bahrain Grand Prix",
+    "file": "2018-04-08-bahrain-grand-prix.json.gz"
+  },
+  {
+    "season": 2022,
+    "race": "Bahrain Grand Prix",
+    "file": "2022-03-20-bahrain-grand-prix.json.gz"
+  },
+  {
+    "season": 2022,
+    "race": "Emilia Romagna Grand Prix",
+    "file": "2022-04-24-emilia-romagna-grand-prix.json.gz"
+  },
+  {
+    "season": 2024,
+    "race": "Saudi Arabian Grand Prix",
+    "file": "2024-03-09-saudi-arabian-grand-prix.json.gz"
+  },
+  {
+    "season": 2024,
+    "race": "Australian Grand Prix",
+    "file": "2024-03-24-australian-grand-prix.json.gz"
+  },
+  {
+    "season": 2024,
+    "race": "Chinese Grand Prix",
+    "file": "2024-04-21-chinese-grand-prix.json.gz"
+  },
+  {
+    "season": 2024,
+    "race": "Miami Grand Prix",
+    "file": "2024-05-05-miami-grand-prix.json.gz"
+  },
+  {
+    "season": 2024,
+    "race": "Emilia Romagna Grand Prix",
+    "file": "2024-05-19-emilia-romagna-grand-prix.json.gz"
+  },
+  {
+    "season": 2024,
+    "race": "Canadian Grand Prix",
+    "file": "2024-06-09-canadian-grand-prix.json.gz"
+  },
+  {
+    "season": 2024,
+    "race": "Spanish Grand Prix",
+    "file": "2024-06-23-spanish-grand-prix.json.gz"
+  },
+  {
+    "season": 2024,
+    "race": "Austrian Grand Prix",
+    "file": "2024-06-30-austrian-grand-prix.json.gz"
+  },
+  {
+    "season": 2024,
+    "race": "British Grand Prix",
+    "file": "2024-07-07-british-grand-prix.json.gz"
+  },
+  {
+    "season": 2024,
+    "race": "Hungarian Grand Prix",
+    "file": "2024-07-21-hungarian-grand-prix.json.gz"
+  },
+  {
+    "season": 2024,
+    "race": "Belgian Grand Prix",
+    "file": "2024-07-28-belgian-grand-prix.json.gz"
+  },
+  {
+    "season": 2024,
+    "race": "Dutch Grand Prix",
+    "file": "2024-08-25-dutch-grand-prix.json.gz"
+  },
+  {
+    "season": 2024,
+    "race": "Italian Grand Prix",
+    "file": "2024-09-01-italian-grand-prix.json.gz"
+  },
+  {
+    "season": 2024,
+    "race": "Azerbaijan Grand Prix",
+    "file": "2024-09-15-azerbaijan-grand-prix.json.gz"
+  },
+  {
+    "season": 2024,
+    "race": "Singapore Grand Prix",
+    "file": "2024-09-22-singapore-grand-prix.json.gz"
+  },
+  {
+    "season": 2024,
+    "race": "United States Grand Prix",
+    "file": "2024-10-20-united-states-grand-prix.json.gz"
+  },
+  {
+    "season": 2024,
+    "race": "Mexico City Grand Prix",
+    "file": "2024-10-27-mexico-city-grand-prix.json.gz"
+  },
+  {
+    "season": 2024,
+    "race": "Las Vegas Grand Prix",
+    "file": "2024-11-23-las-vegas-grand-prix.json.gz"
+  },
+  {
+    "season": 2024,
+    "race": "Qatar Grand Prix",
+    "file": "2024-12-01-qatar-grand-prix.json.gz"
+  },
+  {
+    "season": 2024,
+    "race": "Abu Dhabi Grand Prix",
+    "file": "2024-12-08-abu-dhabi-grand-prix.json.gz"
+  },
+  {
+    "season": 2025,
+    "race": "Australian Grand Prix",
+    "file": "2025-03-16-australian-grand-prix.json.gz"
+  },
+  {
+    "season": 2025,
+    "race": "Chinese Grand Prix",
+    "file": "2025-03-23-chinese-grand-prix.json.gz"
+  },
+  {
+    "season": 2025,
+    "race": "Japanese Grand Prix",
+    "file": "2025-04-06-japanese-grand-prix.json.gz"
+  },
+  {
+    "season": 2025,
+    "race": "Saudi Arabian Grand Prix",
+    "file": "2025-04-20-saudi-arabian-grand-prix.json.gz"
+  },
+  {
+    "season": 2025,
+    "race": "Miami Grand Prix",
+    "file": "2025-05-04-miami-grand-prix.json.gz"
+  },
+  {
+    "season": 2025,
+    "race": "Emilia Romagna Grand Prix",
+    "file": "2025-05-18-emilia-romagna-grand-prix.json.gz"
+  },
+  {
+    "season": 2025,
+    "race": "Monaco Grand Prix",
+    "file": "2025-05-25-monaco-grand-prix.json.gz"
+  },
+  {
+    "season": 2025,
+    "race": "Spanish Grand Prix",
+    "file": "2025-06-01-spanish-grand-prix.json.gz"
+  },
+  {
+    "season": 2025,
+    "race": "Canadian Grand Prix",
+    "file": "2025-06-15-canadian-grand-prix.json.gz"
+  },
+  {
+    "season": 2025,
+    "race": "Austrian Grand Prix",
+    "file": "2025-06-29-austrian-grand-prix.json.gz"
+  },
+  {
+    "season": 2025,
+    "race": "British Grand Prix",
+    "file": "2025-07-06-british-grand-prix.json.gz"
+  },
+  {
+    "season": 2025,
+    "race": "Hungarian Grand Prix",
+    "file": "2025-08-03-hungarian-grand-prix.json.gz"
+  },
+  {
+    "season": 2025,
+    "race": "Dutch Grand Prix",
+    "file": "2025-08-31-dutch-grand-prix.json.gz"
+  },
+  {
+    "season": 2025,
+    "race": "Italian Grand Prix",
+    "file": "2025-09-07-italian-grand-prix.json.gz"
+  },
+  {
+    "season": 2025,
+    "race": "Azerbaijan Grand Prix",
+    "file": "2025-09-21-azerbaijan-grand-prix.json.gz"
+  },
+  {
+    "season": 2025,
+    "race": "Las Vegas Grand Prix",
+    "file": "2025-11-22-las-vegas-grand-prix.json.gz"
   }
 ]

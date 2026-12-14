@@ -12,7 +12,7 @@ import pandas as pd
 # Core domain modules
 from pipeline import fetch_season_schedule, load_race_session, process_telemetry_pipeline
 from pipeline.ingestion import RaceTelemetryUnavailable
-from pipeline.race_snapshots import snapshot_only
+from pipeline.race_snapshots import SNAPSHOTS, archived_races, available_seasons, snapshot_only
 from engine import run_mc_simulation, COMPOUND_MAP
 from ml import load_global_model, compute_shap_explanation
 from ml.trainer import estimate_causal_race_eb
@@ -69,7 +69,7 @@ def render_strategy_dashboard():
         try:
             backend_payload, error_msg = load_strategy_payload(st.session_state["year"], st.session_state["race"])
         except RaceTelemetryUnavailable as exc:
-            st.warning(f"{exc} Check the app's FastF1 credentials or try another race.")
+            st.warning(f"{exc} Archived races are available without FastF1 access. Online telemetry requires an active F1 TV Access subscription or higher.")
             return
 
     if error_msg:
@@ -204,14 +204,27 @@ except FileNotFoundError:
 inject_custom_css(st.session_state.get("driver_a"), st.session_state.get("driver_b"))
 render_homepage_hero()
 
+def reset_race_source():
+    for key in ("sidebar_season", "home_season", "sidebar_race", "home_race",
+                "review_year", "review_gp", "year", "race", "data_loaded"):
+        st.session_state.pop(key, None)
+
+
+archive_only = True
+if not snapshot_only():
+    race_source = st.sidebar.radio("Race data source", ["Archived races", "FastF1 online"],
+                                   on_change=reset_race_source)
+    archive_only = race_source == "Archived races"
+
 default_season = 2023
+schedule_loader = archived_races if archive_only else get_schedule
 with st.spinner(f"Loading {default_season} schedule..."):
-    default_races = get_schedule(default_season)
+    default_races = schedule_loader(default_season)
 
 default_race = default_races[0] if default_races else "Bahrain Grand Prix"
 init_session_state(default_season=default_season, default_race=default_race)
-if snapshot_only():
-    st.caption("Archived race telemetry · 5 races from 2023 to 2025")
+if archive_only:
+    st.caption(f"Archived race telemetry · {len(SNAPSHOTS)} races available without a login")
     if "data_loaded" not in st.session_state:
         load_requested_race(default_season, default_race)
 
@@ -222,8 +235,9 @@ with tab_strategy:
         current_season=default_season,
         races=default_races,
         current_race=default_race,
-        schedule_loader=get_schedule,
+        schedule_loader=schedule_loader,
         on_load_requested=load_requested_race,
+        seasons=available_seasons(archive_only),
     )
 
     if "year" in st.session_state and "race" in st.session_state and st.session_state.get("data_loaded"):
@@ -233,4 +247,4 @@ with tab_strategy:
 
 with tab_review:
     from ui.pages.race_review import render_race_review
-    render_race_review()
+    render_race_review(archive_only)

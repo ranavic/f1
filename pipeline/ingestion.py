@@ -14,7 +14,7 @@ from fastf1.exceptions import DataNotLoadedError
 
 from pipeline.features import apply_feature_engineering
 from pipeline.baseline import prepare_ml_data
-from pipeline.race_snapshots import SNAPSHOTS, load_snapshot, snapshot_only
+from pipeline.race_snapshots import archived_races, load_snapshot, snapshot_only
 from engine.pit_loss import calculate_pit_loss
 
 CACHE_DIR = "f1_cache"
@@ -52,7 +52,7 @@ def load_race_session(season: int, race: str):
     if snapshot_only():
         raise RaceTelemetryUnavailable("This race has no bundled telemetry. Select an archived race.")
     session = fastf1.get_session(season, race, 'R')
-    session.load(weather=True, messages=False)
+    session.load(weather=True, messages=False, telemetry=False)
     require_strategy_telemetry(session)
     return session
 
@@ -101,7 +101,7 @@ def merge_weather_data(laps: pd.DataFrame, weather: pd.DataFrame) -> pd.DataFram
 def fetch_season_schedule(year: int) -> list[str]:
     """Fetch valid Grand Prix race names for a championship calendar year."""
     if snapshot_only():
-        return [race for season, race in SNAPSHOTS if season == year]
+        return archived_races(year)
     schedule = fastf1.get_event_schedule(year)
     return schedule[schedule["EventFormat"] != "testing"]["EventName"].tolist()
 

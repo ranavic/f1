@@ -10,6 +10,7 @@ import os
 from typing import Any
 import fastf1
 import pandas as pd
+from fastf1.exceptions import DataNotLoadedError
 
 from pipeline.features import apply_feature_engineering
 from pipeline.baseline import prepare_ml_data
@@ -20,10 +21,33 @@ os.makedirs(CACHE_DIR, exist_ok=True)
 fastf1.Cache.enable_cache(CACHE_DIR)
 
 
+class RaceTelemetryUnavailable(RuntimeError):
+    """FastF1 did not provide the data required for strategy analysis."""
+
+
+def require_strategy_telemetry(session) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
+    """Read the required session tables before analysis or caching."""
+    def required_table(attribute: str, label: str) -> pd.DataFrame:
+        try:
+            table = getattr(session, attribute)
+        except DataNotLoadedError as exc:
+            raise RaceTelemetryUnavailable(f"FastF1 could not load {label} for this race.") from exc
+        if table.empty:
+            raise RaceTelemetryUnavailable(f"FastF1 returned no {label} for this race.")
+        return table
+
+    return (
+        required_table("track_status", "track status"),
+        required_table("laps", "lap timing"),
+        required_table("weather_data", "weather"),
+    )
+
+
 def load_race_session(season: int, race: str):
     """Load a Grand Prix race session with weather telemetry enabled."""
     session = fastf1.get_session(season, race, 'R')
     session.load(weather=True, messages=False)
+    require_strategy_telemetry(session)
     return session
 
 
@@ -83,14 +107,19 @@ def process_telemetry_pipeline(session) -> tuple[dict[str, Any] | None, str | No
       4. Stint baseline isolation & delta target calculation
       5. Empirical pit loss calculation
     """
+    try:
+        _, laps, weather = require_strategy_telemetry(session)
+    except RaceTelemetryUnavailable as exc:
+        return None, str(exc)
+
     if is_red_flag_race(session):
         return None, "Error: Race contains a Red Flag. Filtered out per PRD constraints to maintain valid degradation curves."
 
-    clean_laps = clean_lap_data(session.laps)
+    clean_laps = clean_lap_data(laps)
     if clean_laps.empty:
         return None, "Error: No clean racing laps found in this session."
 
-    final_laps = merge_weather_data(clean_laps, session.weather_data)
+    final_laps = merge_weather_data(clean_laps, weather)
     engineered_data = apply_feature_engineering(final_laps)
     ml_data = prepare_ml_data(engineered_data)
     pit_loss = calculate_pit_loss(session)

@@ -11,6 +11,7 @@ import pandas as pd
 
 # Core domain modules
 from pipeline import fetch_season_schedule, load_race_session, process_telemetry_pipeline
+from pipeline.ingestion import RaceTelemetryUnavailable
 from engine import run_mc_simulation, COMPOUND_MAP
 from ml import load_global_model, compute_shap_explanation
 from ml.trainer import estimate_causal_race_eb
@@ -70,7 +71,11 @@ def render_strategy_dashboard():
         return
 
     with st.spinner(f"Downloading telemetry for {st.session_state['race']}..."):
-        session = load_race_data(st.session_state["year"], st.session_state["race"])
+        try:
+            session = load_race_data(st.session_state["year"], st.session_state["race"])
+        except RaceTelemetryUnavailable as exc:
+            st.warning(f"{exc} Check the app's FastF1 credentials or try another race.")
+            return
         backend_payload, error_msg = process_pipeline(st.session_state["year"], st.session_state["race"], session)
 
     if error_msg:
@@ -195,6 +200,12 @@ def render_strategy_dashboard():
 
 
 # --- MAIN APPLICATION ORCHESTRATION ---
+# Load top-level Streamlit secrets into the environment before FastF1 requests.
+try:
+    st.secrets.get("F1_USERNAME")
+except FileNotFoundError:
+    pass  # Local runs can use environment variables or cached sessions.
+
 inject_custom_css(st.session_state.get("driver_a"), st.session_state.get("driver_b"))
 render_homepage_hero()
 

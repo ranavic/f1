@@ -1,53 +1,44 @@
-"""
-ui/charts/degradation_chart.py — Tyre Degradation Scatter Visualization
-======================================================================
-Renders actual lap times for both selected drivers across all stints.
-Y-axis is inverted (lower time = faster = higher up) to mirror telemetry standards.
-"""
+"""Raw pace by stint. Time decreases upwards, as in a timing chart."""
 
-from __future__ import annotations
 import pandas as pd
-import plotly.express as px
+import plotly.graph_objects as go
 import streamlit as st
 
-from ui.charts.styling import style_chart
+from ui.charts.styling import chart_header, plot, race_axis
+
+SYMBOLS = {"SOFT": "circle", "MEDIUM": "diamond", "HARD": "square",
+           "INTERMEDIATE": "triangle-up", "WET": "cross"}
 
 
 def render_degradation_chart(
-    df_ab: pd.DataFrame,
-    driver_a: str,
-    driver_b: str,
-    driver_color_map: dict[str, str],
+    df_ab: pd.DataFrame, driver_a: str, driver_b: str, driver_color_map: dict[str, str]
 ) -> None:
-    """Render the raw tyre pace degradation scatter plot."""
-    st.subheader("Tyre Degradation (Raw Pace)")
-
     if df_ab.empty:
-        st.warning("No clean racing laps are available for the selected driver pairing.")
+        st.warning("No clean laps for this pairing.")
         return
-
-    fig = px.scatter(
-        df_ab,
-        x="LapNumber",
-        y="LapTime_s",
-        color="Driver",
-        symbol="Compound",
-        color_discrete_map=driver_color_map,
-        hover_data=["tyre_age"],
-        title=f"Actual Lap Times: {driver_a} vs {driver_b}",
-        template="plotly_dark",
-        labels={
-            "LapNumber": "Race Lap",
-            "LapTime_s": "Lap Time (seconds, lower is faster)",
-            "tyre_age": "Tyre Age",
-            "Compound": "Tyre",
-        },
+    chart_header(
+        "Tyre degradation", "Lap time in seconds · Faster laps appear higher",
+        [(d, driver_color_map[d]) for d in (driver_a, driver_b)], icon="tire_repair",
     )
-    fig.update_yaxes(autorange="reversed")  # Inverted: faster lap times are higher
-    fig.update_traces(
-        marker=dict(size=8, opacity=0.9, line=dict(width=1.1, color="#FFFFFF")),
-        selector=dict(mode="markers"),
-    )
-    fig.update_layout(legend_title_text="")
-    st.plotly_chart(style_chart(fig), width='stretch')
-
+    fig = go.Figure()
+    for driver in (driver_a, driver_b):
+        laps = df_ab[df_ab.Driver == driver].sort_values("LapNumber")
+        for _, stint in laps.groupby("Stint"):
+            compound = str(stint.Compound.iloc[0]).upper()
+            color = driver_color_map[driver]
+            fig.add_scatter(
+                x=stint.LapNumber, y=stint.LapTime_s, name=driver,
+                mode="lines+markers", line=dict(color=color, width=1.7),
+                marker=dict(symbol=SYMBOLS.get(compound, "circle"), size=7,
+                            color=color, line=dict(width=1, color="#14171e")),
+                customdata=stint.tyre_age,
+                hovertemplate=(f"<b>{driver}</b> · Lap %{{x}}<br>%{{y:.3f}} s"
+                               f"<br>{compound.title()} · %{{customdata}} laps old<extra></extra>"),
+            )
+    fig.update_layout(showlegend=False)
+    race_axis(fig, int(df_ab.LapNumber.max()))
+    fig.update_yaxes(autorange="reversed", nticks=6, ticksuffix=" s")
+    plot(fig)
+    tyres = {"SOFT": "● Soft", "MEDIUM": "◆ Medium", "HARD": "■ Hard",
+             "INTERMEDIATE": "▲ Intermediate", "WET": "✚ Wet"}
+    st.caption("　".join(label for key, label in tyres.items() if key in df_ab.Compound.values))

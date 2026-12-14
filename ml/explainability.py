@@ -2,14 +2,14 @@
 ml/explainability.py — SHAP Decision Explainability
 ===================================================
 Calculates Shapley additive feature attributions for model degradation
-predictions using TreeExplainer on the median quantile slice.
+predictions using XGBoost's native TreeSHAP contributions.
 """
 
 from __future__ import annotations
 from typing import Any
 import numpy as np
 import pandas as pd
-import shap
+import xgboost as xgb
 
 from ml.trainer import PHYSICS_FEATURE_COLS, _PHYS_TO_BASE14, _extract_physics_features
 from pipeline.features import CIRCUIT_PHYSICS, PIRELLI_EVENT_ALLOCATIONS
@@ -90,9 +90,9 @@ def compute_shap_explanation(
 
     if hasattr(model, "xgb_center"):
         Xp = _extract_physics_features(shap_df)
-        explainer = shap.TreeExplainer(model.xgb_center)
-        phys_shap = explainer(Xp)
-        phys_vals = np.asarray(phys_shap[0].values, dtype=float)
+        # The final column is the expected value, not a feature contribution.
+        booster = model.xgb_center.get_booster()
+        phys_vals = booster.predict(xgb.DMatrix(Xp), pred_contribs=True)[0, :-1]
 
         ridge_weight = float(getattr(model, "ridge_weight", 0.0))
         if ridge_weight > 0.0 and hasattr(model, "ridge_center"):
@@ -115,14 +115,10 @@ def compute_shap_explanation(
         if 'Driver' in shap_df.columns:
             shap_df['Driver'] = shap_df['Driver'].astype('category')
 
-        explainer = shap.TreeExplainer(model)
-        shap_values = explainer(shap_df)
-
-        # For multi-quantile models (shape: samples, features, quantiles), index 1 is p50
-        if len(shap_values.shape) == 3:
-            vals = shap_values[0, :, 1].values
-        else:
-            vals = shap_values[0].values
+        data = xgb.DMatrix(shap_df, enable_categorical=True)
+        contributions = model.get_booster().predict(data, pred_contribs=True)
+        # Select the median for multi-quantile models, then omit the bias.
+        vals = contributions[0, 1, :-1] if contributions.ndim == 3 else contributions[0, :-1]
 
     shap_plot_df = pd.DataFrame({
         "Feature": features,

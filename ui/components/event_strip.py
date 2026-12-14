@@ -1,39 +1,26 @@
-"""
-ui/components/event_strip.py — Event Summary Metric Strip
-=========================================================
-Displays responsive glassmorphic metric chips for Season, Grand Prix,
-Driver Matchup, and Circuit Name.
-"""
+"""Compact, wrapping circuit data for the event banner."""
 
 from html import escape
-from textwrap import dedent
-import streamlit as st
 
+from pipeline.features import CIRCUIT_PHYSICS
 from ui.metadata import get_track
 
 
-def render_event_strip(
-    season: int,
-    race: str,
-    driver_a: str | None,
-    driver_b: str | None,
-) -> None:
-    """Render the 4-column summary metric chip strip."""
-    matchup = f"{driver_a or 'Driver A'} vs {driver_b or 'Driver B'}"
-    track = get_track(race)
-    circuit = track["circuit"] if track else "Circuit metadata pending"
-
-    st.markdown(
-        dedent(
-            f"""
-            <div class="nfs-strip">
-                <div class="nfs-chip"><span>Season</span><strong>{escape(str(season))}</strong></div>
-                <div class="nfs-chip"><span>Grand Prix</span><strong>{escape(race)}</strong></div>
-                <div class="nfs-chip"><span>Matchup</span><strong>{escape(matchup)}</strong></div>
-                <div class="nfs-chip"><span>Circuit</span><strong>{escape(circuit)}</strong></div>
-            </div>
-            """
-        ),
-        unsafe_allow_html=True,
+def event_details(race: str) -> str:
+    track = get_track(race) or {}
+    physics = CIRCUIT_PHYSICS.get(race, {})
+    laps = track.get("laps") or physics.get("race_laps")
+    length = track.get("lengthKm") or physics.get("circuit_length_km")
+    items = []
+    if track.get("circuit"):
+        items.append(("location_on", escape(track["circuit"])))
+    if laps:
+        items.append(("flag", f"{laps} laps"))
+    if length:
+        items.append(("route", f"{length:.3f} km"))
+    if physics.get("num_corners"):
+        items.append(("turn_slight_right", f'{physics["num_corners"]} turns'))
+    return "".join(
+        f'<span><i class="race-icon" aria-hidden="true">{icon}</i>{text}</span>'
+        for icon, text in items
     )
-

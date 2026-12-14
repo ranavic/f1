@@ -1,57 +1,41 @@
-"""
-ui/charts/gap_chart.py — Gap Evolution Line Visualization
-=========================================================
-Tracks on-track delta in seconds between Driver A (Target) and Driver B (Attacker)
-across all mutually completed race laps.
-"""
+"""Elapsed time differences on laps recorded for both drivers."""
 
-from __future__ import annotations
 import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
-from ui.charts.styling import style_chart
+from ui.charts.styling import chart_header, plot, race_axis
 
 
 def render_gap_chart(
-    df_ab: pd.DataFrame,
-    driver_a: str,
-    driver_b: str,
-    driver_color_map: dict[str, str],
+    df_ab: pd.DataFrame, driver_a: str, driver_b: str, driver_color_map: dict[str, str]
 ) -> pd.DataFrame:
-    """
-    Render on-track interval line chart.
-    
-    Returns:
-    --------
-    gap_df : pd.DataFrame containing LapNumber, Time_A, Time_B, Gap_Seconds
-    """
-    st.subheader("Gap Evolution")
+    a = df_ab.loc[df_ab.Driver == driver_a, ["LapNumber", "Time"]]
+    b = df_ab.loc[df_ab.Driver == driver_b, ["LapNumber", "Time"]]
+    gaps = a.merge(b, on="LapNumber", suffixes=("_A", "_B"), sort=True)
+    gaps["Gap_Seconds"] = (gaps.Time_A - gaps.Time_B).dt.total_seconds()
+    gaps = gaps.dropna(subset=["Gap_Seconds"])
+    if gaps.empty:
+        st.info("These drivers have no clean laps in common. The simulation will use solo pace.")
+        return gaps
 
-    laps_a = df_ab[df_ab["Driver"] == driver_a][["LapNumber", "Time"]]
-    laps_b = df_ab[df_ab["Driver"] == driver_b][["LapNumber", "Time"]]
-
-    gap_df = pd.merge(laps_a, laps_b, on="LapNumber", suffixes=("_A", "_B"))
-    gap_df["Gap_Seconds"] = (gap_df["Time_A"] - gap_df["Time_B"]).dt.total_seconds()
-
-    fig = go.Figure()
-    fig.add_trace(
-        go.Scatter(
-            x=gap_df["LapNumber"],
-            y=gap_df["Gap_Seconds"],
-            mode="lines+markers",
-            name=f"{driver_a} gap to {driver_b}",
-            line=dict(color=driver_color_map[driver_a], width=4),
-            marker=dict(size=6, color=driver_color_map[driver_a], line=dict(color="#FFFFFF", width=1)),
-        )
+    last = gaps.iloc[-1]
+    delta = last.Gap_Seconds
+    leader = driver_b if delta > 0 else driver_a
+    summary = f"{leader} ahead by {abs(delta):.2f} s" if delta else "Level"
+    chart_header(
+        "Gap evolution", f"Negative means {driver_a} leads · Positive means {driver_b} leads",
+        [(summary, driver_color_map[leader])], icon="timeline",
     )
-    fig.add_hline(y=0, line_dash="dot", line_color="rgba(255, 255, 255, 0.4)")
-    fig.update_layout(
-        title=f"Time Gap ({driver_a} behind {driver_b})",
-        xaxis_title="Race Lap",
-        yaxis_title=f"Gap to {driver_b} (seconds)",
-        legend_title_text="",
-    )
-    st.plotly_chart(style_chart(fig), width='stretch')
-    return gap_df
-
+    color = "#42d7ca"
+    fig = go.Figure(go.Scatter(
+        x=gaps.LapNumber, y=gaps.Gap_Seconds, mode="lines+markers",
+        line=dict(color=color, width=2.5), marker=dict(size=5),
+        fill="tozeroy", fillcolor="rgba(66,215,202,0.10)",
+        hovertemplate=f"Lap %{{x}}<br>{driver_a} − {driver_b}  %{{y:+.3f}} s<extra></extra>",
+    ))
+    race_axis(fig, int(df_ab.LapNumber.max()))
+    fig.update_yaxes(rangemode="tozero", nticks=6, ticksuffix=" s")
+    plot(fig)
+    st.caption(f"Last shared lap · {int(last.LapNumber)}　 /　 {len(gaps)} shared laps")
+    return gaps

@@ -1,130 +1,92 @@
-"""
-ui/components/matchup_hud.py — Driver Matchup HUD & Circuit Profile
-===================================================================
-Renders glassmorphic driver cards with driver headshot, team accent borders,
-racing number, animated pulsing VS badge, and SVG circuit outline.
-"""
+"""Driver selectors with team colours, portraits and best clean lap times."""
 
-from __future__ import annotations
 from html import escape
-from pathlib import Path
+from math import dist
+
+import pandas as pd
 import streamlit as st
 
 from ui.assets import image_data_uri
-from ui.metadata import PROJECT_ROOT, driver_profile, get_track
+from ui.metadata import PROJECT_ROOT, driver_profile, get_team
 
 
-def _driver_card(code: str | None, label: str, role_type: str = "target") -> str:
-    """Render an individual driver glassmorphic HUD card."""
-    if not code:
-        return (
-            f'<div class="f1-hud-panel {role_type}-hud">'
-            f'<div class="f1-hud-top"><span class="f1-hud-badge">{escape(label)}</span></div>'
-            '<div class="f1-hud-body"><div class="f1-hud-team">Select a driver after telemetry loads.</div></div>'
-            '</div>'
-        )
+def race_team(code: str, laps: pd.DataFrame) -> tuple[str, str]:
+    """Prefer the driver's constructor for this event over the static roster."""
+    profile_team = driver_profile(code)["team"]
+    names = laps["Team"].dropna() if "Team" in laps else []
+    name = str(names.iloc[0]) if len(names) else profile_team["name"]
+    team = get_team(name) or profile_team
+    return name, team["accentColor"]
 
+
+def comparison_colors(first: str, second: str, laps: pd.DataFrame | None = None) -> dict[str, str]:
+    """Lift dark team colours and distinguish close hues, including teammates."""
+    def accent(driver):
+        if laps is None:
+            color = driver_profile(driver)["team"]["accentColor"]
+        else:
+            _, color = race_team(driver, laps[laps.Driver == driver])
+        return {
+            "#3671C6": "#629bff", "#E80020": "#ff5868", "#E10600": "#ff6672",
+            "#229971": "#41d69b", "#FF8000": "#ffa24a",
+        }.get(color, color)
+
+    def rgb(color):
+        return bytes.fromhex(color[1:])
+
+    a, b = accent(first), accent(second)
+    if dist(rgb(a), rgb(b)) < 110:
+        b = "#ffc557" if dist(rgb(a), rgb("#ffc557")) > 130 else "#62ccff"
+    return {first: a, second: b}
+
+
+def lap_time(seconds: float) -> str:
+    minutes, ms = divmod(round(seconds * 1000), 60000)
+    return f"{minutes}:{ms / 1000:06.3f}"
+
+
+def _driver_card(code: str, key: str, label: str, drivers: list[str],
+                 color: str, laps: pd.DataFrame) -> None:
     profile = driver_profile(code)
     driver = profile["driver"]
-    team = profile["team"]
-    car = profile["car"]
-    accent = team.get("accentColor", "#E10600")
-    number = f"#{driver['number']}" if driver.get("number") else ""
-    country = driver.get("country", "")
-
-    photo_uri = None
-    if profile.get("driverPhotoPath"):
-        try:
-            rel = str(Path(profile["driverPhotoPath"]).relative_to(PROJECT_ROOT)).replace("\\", "/")
-            photo_uri = image_data_uri(rel)
-        except Exception:
-            photo_uri = None
-
-    if not photo_uri:
-        photo_uri = image_data_uri(f"assets/drivers/{code.upper()}.png")
-
-    if photo_uri:
-        avatar_html = f'<img src="{photo_uri}" alt="{escape(code)}" />'
-    else:
-        avatar_html = f'<span class="f1-hud-monogram">{escape(code[:3].upper())}</span>'
-
-    role_badge_label = "ATTACKER // TARGET" if role_type == "target" else "DEFENDER // CHASER"
-    driver_code = escape(code[:3].upper())
-
-    return (
-        f'<div class="f1-hud-panel {role_type}-hud" style="--accent: {escape(accent)}; --accent-glow: {escape(accent)}44;">'
-        f'  <div class="f1-hud-top">'
-        f'    <span class="f1-hud-badge">{escape(role_badge_label)}</span>'
-        f'    <span class="f1-hud-number">{escape(number)}</span>'
-        f'  </div>'
-        f'  <div class="f1-hud-body">'
-        f'    <div class="f1-hud-avatar">{avatar_html}</div>'
-        f'    <div>'
-        f'      <div class="f1-hud-name"><span class="f1-driver-tag">{driver_code}</span>{escape(driver.get("name", code))}</div>'
-        f'      <div class="f1-hud-team">{escape(team.get("name", "Unknown Team"))}</div>'
-        f'    </div>'
-        f'  </div>'
-        f'  <div class="f1-hud-footer">'
-        f'    <span>🏎️ {escape(car.get("name", "F1 Car"))}</span>'
-        f'    <span>📍 {escape(country)}</span>'
-        f'  </div>'
-        f'</div>'
-    )
+    path = profile["driverPhotoPath"]
+    photo = image_data_uri(path.relative_to(PROJECT_ROOT).as_posix()) if path else None
+    avatar = f'<img src="{photo}" alt="{escape(code)}">' if photo else escape(code)
+    best = lap_time(laps["LapTime_s"].min())
+    team, _ = race_team(code, laps)
+    race_number = laps.iloc[0].get("DriverNumber", driver.get("number"))
+    number = f"#{race_number}" if pd.notna(race_number) else code
+    with st.container(key=key + "-panel", horizontal=True, vertical_alignment="center"):
+        st.html(f'<div class="portrait" style="--driver:{color}">{avatar}</div>')
+        with st.container(key=key + "-info"):
+            st.selectbox(
+                label, drivers, key=key, label_visibility="collapsed",
+                format_func=lambda d: driver_profile(d)["driver"]["name"],
+            )
+            st.html(f'<div class="driver-meta"><b>{escape(number)}</b> {escape(team)}</div>')
+        st.html(f'<div class="best"><span>Best lap</span><strong>{best}</strong></div>')
 
 
-def render_matchup_preview(driver_a: str | None, driver_b: str | None, race: str) -> None:
-    """Render the full cinematic matchup HUD (Attacker vs Defender + Circuit Profile)."""
-    track = get_track(race)
-    track_circuit = track["circuit"] if track else race
-    track_country = track.get("country", "Grand Prix") if track else "F1 Circuit"
-    track_laps = f"{track['laps']} Laps" if track and track.get("laps") else "Race Distance"
-    track_len = f"{track['lengthKm']} km" if track and track.get("lengthKm") else ""
-
-    ctx = track.get("strategyContext", {}) if track else {}
-    tags_html = ""
-    if ctx:
-        tags = [
-            f"Tyre: {ctx.get('tyreStress', '—')}",
-            f"Pass: {ctx.get('overtakingDifficulty', '—')}",
-            f"Pit: {ctx.get('pitLaneSensitivity', '—')}",
-        ]
-        tags_html = '<div class="f1-track-tags">' + "".join(
-            f'<span class="f1-track-tag">{escape(t)}</span>' for t in tags
-        ) + "</div>"
-
-    svg_track = '''
-    <svg width="56" height="36" viewBox="0 0 100 60" fill="none" stroke="rgba(225,6,0,0.65)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" style="margin-bottom: 0.35rem;">
-        <path d="M 20 50 L 80 50 Q 90 50 90 40 L 90 20 Q 90 10 80 10 L 40 10 Q 30 10 30 20 L 30 30 Q 30 40 20 40 L 10 40 Q 5 40 5 45 Q 5 50 20 50 Z" />
-    </svg>
-    '''
-
-    st.markdown(
-        (
-            '<div class="f1-cinematic-hud">'
-            f'{_driver_card(driver_a, "Attacker", "target")}'
-            '  <div class="f1-hud-vs">'
-            '    <span class="f1-hud-vs-slash">//</span>'
-            '    <span class="f1-hud-vs-title">VS</span>'
-            '    <span class="f1-hud-vs-slash">//</span>'
-            '  </div>'
-            f'{_driver_card(driver_b, "Defender", "attacker")}'
-            '  <div class="f1-hud-panel">'
-            '    <div class="f1-hud-top">'
-            '      <span class="f1-hud-badge" style="background: rgba(255,255,255,0.12); box-shadow: none;">CIRCUIT PROFILE</span>'
-            '    </div>'
-            '    <div class="f1-hud-body" style="flex-direction: column; align-items: flex-start; gap: 0.2rem;">'
-            f'      {svg_track}'
-            f'      <div class="f1-hud-name" style="font-size: 1.08rem;">{escape(track_circuit)}</div>'
-            f'      <div class="f1-hud-team">{escape(track_country)}</div>'
-            f'      {tags_html}'
-            '    </div>'
-            '    <div class="f1-hud-footer">'
-            f'      <span>🏁 {escape(track_laps)}</span>'
-            f'      <span>📏 {escape(track_len)}</span>'
-            '    </div>'
-            '  </div>'
-            '</div>'
-        ),
-        unsafe_allow_html=True,
-    )
-
+def render_matchup_preview(ml_data: pd.DataFrame) -> tuple[str, str, dict[str, str]]:
+    drivers = sorted(ml_data["Driver"].unique().tolist())
+    if len(drivers) < 2:
+        st.warning("Two drivers with clean laps are needed for a comparison.")
+        st.stop()
+    state = st.session_state
+    if state.get("driver_a") not in drivers:
+        state.driver_a = "VER" if "VER" in drivers else drivers[0]
+    rivals = [d for d in drivers if d != state.driver_a]
+    if state.get("driver_b") not in rivals:
+        state.driver_b = "SAI" if "SAI" in rivals else rivals[0]
+    first, second = state.driver_a, state.driver_b
+    colors = comparison_colors(first, second, ml_data)
+    st.html(f"""<style>.st-key-driver_a-panel{{--driver:{colors[first]}}}
+        .st-key-driver_b-panel{{--driver:{colors[second]}}}</style>""")
+    left, right = st.columns(2)
+    with left:
+        _driver_card(first, "driver_a", "Strategy driver", drivers, colors[first],
+                     ml_data[ml_data.Driver == first])
+    with right:
+        _driver_card(second, "driver_b", "Rival driver", rivals, colors[second],
+                     ml_data[ml_data.Driver == second])
+    return first, second, colors

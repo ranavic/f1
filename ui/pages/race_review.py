@@ -27,6 +27,7 @@ from replay.whatif import (
     SHIFT_MAX,
 )
 from pipeline import fetch_season_schedule
+from pipeline.race_snapshots import available_seasons
 from ui.charts.styling import style_chart
 from ui.metadata import driver_profile
 
@@ -192,8 +193,8 @@ def render_race_review():
     # -----------------------------------------------------------------------
     with st.container(border=True):
         col_yr, col_gp, col_mode = st.columns([1, 2, 2])
-        available_seasons = [2025, 2024, 2023, 2022, 2021, 2020, 2019]
-        year = col_yr.selectbox("Season", available_seasons, index=2, key="review_year")
+        seasons = available_seasons()
+        year = col_yr.selectbox("Season", seasons, index=seasons.index(2023), key="review_year")
 
         races_available = load_cached_schedule(year)
         default_gp_idx = races_available.index("Bahrain Grand Prix") if "Bahrain Grand Prix" in races_available else 0

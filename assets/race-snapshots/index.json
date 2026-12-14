@@ -1,0 +1,27 @@
+[
+  {
+    "season": 2023,
+    "race": "Bahrain Grand Prix",
+    "file": "2023-bahrain.json.gz"
+  },
+  {
+    "season": 2023,
+    "race": "Spanish Grand Prix",
+    "file": "2023-spanish.json.gz"
+  },
+  {
+    "season": 2023,
+    "race": "Austrian Grand Prix",
+    "file": "2023-austrian.json.gz"
+  },
+  {
+    "season": 2024,
+    "race": "Bahrain Grand Prix",
+    "file": "2024-bahrain.json.gz"
+  },
+  {
+    "season": 2025,
+    "race": "Bahrain Grand Prix",
+    "file": "2025-bahrain.json.gz"
+  }
+]

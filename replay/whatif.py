@@ -1830,12 +1830,8 @@ def prepare_race_data(year: int, gp_name: str, include_session: bool = True) -> 
     Load session, replay table, and prepare per-race G3/G4 models, circuit physics,
     and residuals for race review (without cross-race Bahrain leakage).
     """
-    import fastf1
     from replay.load import load_replay_table
-
-    cache_dir = "f1_cache"
-    os.makedirs(cache_dir, exist_ok=True)
-    fastf1.Cache.enable_cache(cache_dir)
+    from pipeline.ingestion import load_race_session
 
     is_bahrain = "bahrain" in gp_name.lower()
     if is_bahrain and os.path.exists(os.path.join("models", "loro_bahrain.joblib")):
@@ -1848,8 +1844,7 @@ def prepare_race_data(year: int, gp_name: str, include_session: bool = True) -> 
 
     g3_linear_slopes = {1: -0.0984, 2: -0.1579, 3: -0.0109}
 
-    session = fastf1.get_session(year, gp_name, "R")
-    session.load(weather=True, messages=False)
+    session = load_race_session(year, gp_name)
 
     replay_table = load_replay_table(year, gp_name, session=session)
     circuit_physics, overtaking_difficulty = get_circuit_metadata(gp_name)

@@ -12,6 +12,7 @@ import pandas as pd
 # Core domain modules
 from pipeline import fetch_season_schedule, load_race_session, process_telemetry_pipeline
 from pipeline.ingestion import RaceTelemetryUnavailable
+from pipeline.race_snapshots import snapshot_only
 from engine import run_mc_simulation, COMPOUND_MAP
 from ml import load_global_model, compute_shap_explanation
 from ml.trainer import estimate_causal_race_eb
@@ -126,7 +127,7 @@ def render_strategy_dashboard():
     driver_laps = df_ab[df_ab["Driver"] == driver_a]["LapNumber"]
     min_lap = int(driver_laps.min())
     max_lap = int(driver_laps.max())
-    default_val = min(min_lap + 15, max_lap)
+    default_val = int(driver_laps.iloc[(driver_laps - (min_lap + 15)).abs().argmin()])
 
     sim_lap = sim_col1.number_input("Simulate from Lap", min_value=min_lap, max_value=max_lap, value=default_val)
     n_rollouts = sim_col2.select_slider("MC Rollouts", options=[200, 500, 1000], value=500)
@@ -194,9 +195,10 @@ def render_strategy_dashboard():
     render_advantage_chart(chart_strat, mc_results[0], sim_lap, next_compound)
 
     # Chart 4: SHAP Explainability
-    with st.spinner("Computing SHAP feature importance..."):
-        shap_plot_df = compute_shap_explanation(model, features, current_state, track_env, sim_lap)
-        render_shap_chart(shap_plot_df, sim_lap)
+    if compute_shap_explanation is not None:
+        with st.spinner("Computing SHAP feature importance..."):
+            shap_plot_df = compute_shap_explanation(model, features, current_state, track_env, sim_lap)
+            render_shap_chart(shap_plot_df, sim_lap)
 
 
 # --- MAIN APPLICATION ORCHESTRATION ---
@@ -215,6 +217,10 @@ with st.spinner(f"Loading {default_season} schedule..."):
 
 default_race = default_races[0] if default_races else "Bahrain Grand Prix"
 init_session_state(default_season=default_season, default_race=default_race)
+if snapshot_only():
+    st.caption("Archived race telemetry · 5 races from 2023 to 2025")
+    if "data_loaded" not in st.session_state:
+        load_requested_race(default_season, default_race)
 
 tab_strategy, tab_review = st.tabs(["🏎️ Live Strategy Dashboard", "📋 Race Review & What-If"])
 

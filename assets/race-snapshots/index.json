@@ -25,11 +25,6 @@
     "file": "2025-bahrain.json.gz"
   },
   {
-    "season": 2018,
-    "race": "Bahrain Grand Prix",
-    "file": "2018-04-08-bahrain-grand-prix.json.gz"
-  },
-  {
     "season": 2022,
     "race": "Bahrain Grand Prix",
     "file": "2022-03-20-bahrain-grand-prix.json.gz"

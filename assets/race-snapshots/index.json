@@ -1,20 +1,5 @@
 [
   {
-    "season": 2023,
-    "race": "Bahrain Grand Prix",
-    "file": "2023-bahrain.json.gz"
-  },
-  {
-    "season": 2023,
-    "race": "Spanish Grand Prix",
-    "file": "2023-spanish.json.gz"
-  },
-  {
-    "season": 2023,
-    "race": "Austrian Grand Prix",
-    "file": "2023-austrian.json.gz"
-  },
-  {
     "season": 2024,
     "race": "Bahrain Grand Prix",
     "file": "2024-bahrain.json.gz"
@@ -23,21 +8,6 @@
     "season": 2025,
     "race": "Bahrain Grand Prix",
     "file": "2025-bahrain.json.gz"
-  },
-  {
-    "season": 2018,
-    "race": "Bahrain Grand Prix",
-    "file": "2018-04-08-bahrain-grand-prix.json.gz"
-  },
-  {
-    "season": 2022,
-    "race": "Bahrain Grand Prix",
-    "file": "2022-03-20-bahrain-grand-prix.json.gz"
-  },
-  {
-    "season": 2022,
-    "race": "Emilia Romagna Grand Prix",
-    "file": "2022-04-24-emilia-romagna-grand-prix.json.gz"
   },
   {
     "season": 2024,
@@ -213,10 +183,5 @@
     "season": 2025,
     "race": "Azerbaijan Grand Prix",
     "file": "2025-09-21-azerbaijan-grand-prix.json.gz"
-  },
-  {
-    "season": 2025,
-    "race": "Las Vegas Grand Prix",
-    "file": "2025-11-22-las-vegas-grand-prix.json.gz"
   }
 ]

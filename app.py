@@ -216,8 +216,8 @@ if not snapshot_only():
                                    on_change=reset_race_source)
     archive_only = race_source == "Archived races"
 
-default_season = 2023
-schedule_loader = archived_races if archive_only else get_schedule
+default_season = 2024
+schedule_loader = archived_races
 with st.spinner(f"Loading {default_season} schedule..."):
     default_races = schedule_loader(default_season)
 
@@ -237,7 +237,7 @@ with tab_strategy:
         current_race=default_race,
         schedule_loader=schedule_loader,
         on_load_requested=load_requested_race,
-        seasons=available_seasons(archive_only),
+        seasons=available_seasons(),
     )
 
     if "year" in st.session_state and "race" in st.session_state and st.session_state.get("data_loaded"):

@@ -106,7 +106,7 @@ def render_race_setup(
                 </p>
                 <div class="f1-brief-stats">
                     <div class="f1-brief-stat">
-                        <span class="f1-brief-stat-val">2018 – 2025</span>
+                        <span class="f1-brief-stat-val">2024 – 2025</span>
                         <span class="f1-brief-stat-key">Season Range</span>
                     </div>
                     <div class="f1-brief-stat">

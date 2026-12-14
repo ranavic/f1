@@ -193,10 +193,10 @@ def render_race_review(archive_only: bool):
     # -----------------------------------------------------------------------
     with st.container(border=True):
         col_yr, col_gp, col_mode = st.columns([1, 2, 2])
-        seasons = available_seasons(archive_only)
-        year = col_yr.selectbox("Season", seasons, index=seasons.index(2023), key="review_year")
+        seasons = available_seasons()
+        year = col_yr.selectbox("Season", seasons, index=seasons.index(2024), key="review_year")
 
-        races_available = archived_races(year) if archive_only else load_cached_schedule(year)
+        races_available = archived_races(year)
         default_gp_idx = races_available.index("Bahrain Grand Prix") if "Bahrain Grand Prix" in races_available else 0
         gp_name = col_gp.selectbox("Grand Prix", races_available, index=default_gp_idx, key="review_gp")
 

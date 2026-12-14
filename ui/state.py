@@ -9,7 +9,7 @@ from __future__ import annotations
 import streamlit as st
 
 
-def init_session_state(default_season: int = 2023, default_race: str | None = None) -> None:
+def init_session_state(default_season: int = 2024, default_race: str | None = None) -> None:
     """Initialize necessary Streamlit session_state keys with defaults."""
     if "sidebar_season" not in st.session_state:
         st.session_state.sidebar_season = default_season

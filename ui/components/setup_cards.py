@@ -97,7 +97,7 @@ def render_race_setup(
 
     with brief_col:
         st.markdown(
-            """
+            f"""
             <div class="f1-setup-card f1-brief-card">
                 <div class="f1-setup-card-label">Strategy Brief</div>
                 <p class="f1-brief-body">
@@ -106,8 +106,8 @@ def render_race_setup(
                 </p>
                 <div class="f1-brief-stats">
                     <div class="f1-brief-stat">
-                        <span class="f1-brief-stat-val">2024 – 2025</span>
-                        <span class="f1-brief-stat-key">Season Range</span>
+                        <span class="f1-brief-stat-val">{len(seasons)} seasons</span>
+                        <span class="f1-brief-stat-key">Archived coverage</span>
                     </div>
                     <div class="f1-brief-stat">
                         <span class="f1-brief-stat-val">XGBoost</span>

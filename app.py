@@ -10,9 +10,9 @@ import streamlit as st
 import pandas as pd
 
 # Core domain modules
-from pipeline import fetch_season_schedule, load_race_session, process_telemetry_pipeline
+from pipeline import load_race_session, process_telemetry_pipeline
 from pipeline.ingestion import RaceTelemetryUnavailable
-from pipeline.race_snapshots import SNAPSHOTS, archived_races, available_seasons, snapshot_only
+from pipeline.race_snapshots import SNAPSHOTS, archived_races, available_seasons
 from engine import run_mc_simulation, COMPOUND_MAP
 from ml import load_global_model, compute_shap_explanation
 from ml.trainer import estimate_causal_race_eb
@@ -41,15 +41,9 @@ st.set_page_config(page_title="F1 Strategy Engineer", layout="wide", page_icon="
 
 # --- CACHED DATA & MODEL LOADERS ---
 @st.cache_data(show_spinner=False)
-def get_schedule(year: int) -> list[str]:
-    """Fetch calendar schedule for the chosen season."""
-    return fetch_season_schedule(year)
-
-
-@st.cache_data(show_spinner=False)
-def load_strategy_payload(year: int, race_name: str, archive_only: bool):
+def load_strategy_payload(year: int, race_name: str):
     """Load telemetry and cache the processed data for this race."""
-    return process_telemetry_pipeline(load_race_session(year, race_name, archive_only=archive_only))
+    return process_telemetry_pipeline(load_race_session(year, race_name, archive_only=True))
 
 
 @st.cache_resource(show_spinner=False)
@@ -67,9 +61,9 @@ def render_strategy_dashboard():
 
     with st.spinner(f"Downloading telemetry for {st.session_state['race']}..."):
         try:
-            backend_payload, error_msg = load_strategy_payload(st.session_state["year"], st.session_state["race"], archive_only)
+            backend_payload, error_msg = load_strategy_payload(st.session_state["year"], st.session_state["race"])
         except RaceTelemetryUnavailable as exc:
-            st.warning(f"{exc} You can still run the strategy dashboard using Archived races.")
+            st.warning(str(exc))
             return
 
     if error_msg:
@@ -195,38 +189,18 @@ def render_strategy_dashboard():
 
 
 # --- MAIN APPLICATION ORCHESTRATION ---
-# Load top-level Streamlit secrets into the environment before FastF1 requests.
-try:
-    st.secrets.get("F1_USERNAME")
-except FileNotFoundError:
-    pass  # Local runs can use environment variables or cached sessions.
-
 inject_custom_css(st.session_state.get("driver_a"), st.session_state.get("driver_b"))
 render_homepage_hero()
 
-def reset_race_source():
-    for key in ("sidebar_season", "home_season", "sidebar_race", "home_race",
-                "review_year", "review_gp", "year", "race", "data_loaded"):
-        st.session_state.pop(key, None)
-
-
-archive_only = True
-if not snapshot_only():
-    race_source = st.sidebar.radio("Race data source", ["Archived races", "FastF1 online"],
-                                   on_change=reset_race_source)
-    archive_only = race_source == "Archived races"
-
 default_season = 2024
-schedule_loader = archived_races if archive_only else get_schedule
-with st.spinner(f"Loading {default_season} schedule..."):
-    default_races = schedule_loader(default_season)
+schedule_loader = archived_races
+default_races = archived_races(default_season)
 
 default_race = default_races[0] if default_races else "Bahrain Grand Prix"
 init_session_state(default_season=default_season, default_race=default_race)
-if archive_only:
-    st.caption(f"Archived race telemetry · {len(SNAPSHOTS)} races available without a login")
-    if "data_loaded" not in st.session_state:
-        load_requested_race(default_season, default_race)
+st.caption(f"Archived race telemetry · {len(SNAPSHOTS)} races available without a login")
+if "data_loaded" not in st.session_state:
+    load_requested_race(default_season, default_race)
 
 tab_strategy, tab_review = st.tabs(["🏎️ Live Strategy Dashboard", "📋 Race Review & What-If"])
 
@@ -237,7 +211,7 @@ with tab_strategy:
         current_race=default_race,
         schedule_loader=schedule_loader,
         on_load_requested=load_requested_race,
-        seasons=available_seasons(archive_only),
+        seasons=available_seasons(True),
     )
 
     if "year" in st.session_state and "race" in st.session_state and st.session_state.get("data_loaded"):
@@ -247,4 +221,4 @@ with tab_strategy:
 
 with tab_review:
     from ui.pages.race_review import render_race_review
-    render_race_review(archive_only)
+    render_race_review()

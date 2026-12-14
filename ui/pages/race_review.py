@@ -26,7 +26,6 @@ from replay.whatif import (
     SHIFT_MIN,
     SHIFT_MAX,
 )
-from pipeline import fetch_season_schedule
 from pipeline.race_snapshots import archived_races, available_seasons
 from ui.charts.styling import style_chart
 from ui.metadata import driver_profile
@@ -60,32 +59,6 @@ TRAINING_SET_RACES = {
     "United States Grand Prix",
 }
 
-FALLBACK_RACES = [
-    "Bahrain Grand Prix",
-    "Saudi Arabian Grand Prix",
-    "Australian Grand Prix",
-    "Japanese Grand Prix",
-    "Chinese Grand Prix",
-    "Miami Grand Prix",
-    "Emilia Romagna Grand Prix",
-    "Monaco Grand Prix",
-    "Canadian Grand Prix",
-    "Spanish Grand Prix",
-    "Austrian Grand Prix",
-    "British Grand Prix",
-    "Hungarian Grand Prix",
-    "Belgian Grand Prix",
-    "Dutch Grand Prix",
-    "Italian Grand Prix",
-    "Azerbaijan Grand Prix",
-    "Singapore Grand Prix",
-    "United States Grand Prix",
-    "Mexico City Grand Prix",
-    "São Paulo Grand Prix",
-    "Las Vegas Grand Prix",
-    "Qatar Grand Prix",
-    "Abu Dhabi Grand Prix",
-]
 
 RIVAL_MODES = {
     "cover_traffic": "Rivals Cover + Dirty Air (Realistic)",
@@ -95,21 +68,9 @@ RIVAL_MODES = {
 
 
 @st.cache_data(show_spinner=False)
-def load_cached_schedule(year: int) -> list[str]:
-    """Fetch season schedule dynamically with fallback."""
-    try:
-        races = fetch_season_schedule(year)
-        if races:
-            return races
-    except Exception:
-        pass
-    return archived_races(year)
-
-
-@st.cache_data(show_spinner=False)
-def load_cached_race_data(year: int, race_name: str, archive_only: bool):
+def load_cached_race_data(year: int, race_name: str):
     """Load and cache telemetry and model artifacts (excluding unpickleable Session)."""
-    return prepare_race_data(year, race_name, include_session=False, archive_only=archive_only)
+    return prepare_race_data(year, race_name, include_session=False, archive_only=True)
 
 
 def _stint_pill_html(compound: str, laps_count: int) -> str:
@@ -176,7 +137,7 @@ def _render_driver_banner(
     )
 
 
-def render_race_review(archive_only: bool):
+def render_race_review():
     """Main render function for the Post-Race Review tab."""
     st.markdown(
         """
@@ -193,10 +154,10 @@ def render_race_review(archive_only: bool):
     # -----------------------------------------------------------------------
     with st.container(border=True):
         col_yr, col_gp, col_mode = st.columns([1, 2, 2])
-        seasons = available_seasons(archive_only)
+        seasons = available_seasons(True)
         year = col_yr.selectbox("Season", seasons, index=seasons.index(2024), key="review_year")
 
-        races_available = archived_races(year) if archive_only else load_cached_schedule(year)
+        races_available = archived_races(year)
         default_gp_idx = races_available.index("Bahrain Grand Prix") if "Bahrain Grand Prix" in races_available else 0
         gp_name = col_gp.selectbox("Grand Prix", races_available, index=default_gp_idx, key="review_gp")
 
@@ -211,7 +172,7 @@ def render_race_review(archive_only: bool):
     # Load Race Data
     with st.spinner(f"Loading telemetry & replay table for {year} {gp_name}..."):
         try:
-            race_data = load_cached_race_data(year, gp_name, archive_only)
+            race_data = load_cached_race_data(year, gp_name)
         except Exception as e:
             st.error(f"Failed to load race session: {e}")
             return

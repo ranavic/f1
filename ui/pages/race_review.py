@@ -103,13 +103,13 @@ def load_cached_schedule(year: int) -> list[str]:
             return races
     except Exception:
         pass
-    return FALLBACK_RACES
+    return archived_races(year)
 
 
 @st.cache_data(show_spinner=False)
-def load_cached_race_data(year: int, race_name: str):
+def load_cached_race_data(year: int, race_name: str, archive_only: bool):
     """Load and cache telemetry and model artifacts (excluding unpickleable Session)."""
-    return prepare_race_data(year, race_name, include_session=False)
+    return prepare_race_data(year, race_name, include_session=False, archive_only=archive_only)
 
 
 def _stint_pill_html(compound: str, laps_count: int) -> str:
@@ -193,10 +193,10 @@ def render_race_review(archive_only: bool):
     # -----------------------------------------------------------------------
     with st.container(border=True):
         col_yr, col_gp, col_mode = st.columns([1, 2, 2])
-        seasons = available_seasons()
+        seasons = available_seasons(archive_only)
         year = col_yr.selectbox("Season", seasons, index=seasons.index(2024), key="review_year")
 
-        races_available = archived_races(year)
+        races_available = archived_races(year) if archive_only else load_cached_schedule(year)
         default_gp_idx = races_available.index("Bahrain Grand Prix") if "Bahrain Grand Prix" in races_available else 0
         gp_name = col_gp.selectbox("Grand Prix", races_available, index=default_gp_idx, key="review_gp")
 
@@ -211,7 +211,7 @@ def render_race_review(archive_only: bool):
     # Load Race Data
     with st.spinner(f"Loading telemetry & replay table for {year} {gp_name}..."):
         try:
-            race_data = load_cached_race_data(year, gp_name)
+            race_data = load_cached_race_data(year, gp_name, archive_only)
         except Exception as e:
             st.error(f"Failed to load race session: {e}")
             return

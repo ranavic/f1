@@ -47,9 +47,9 @@ def get_schedule(year: int) -> list[str]:
 
 
 @st.cache_data(show_spinner=False)
-def load_strategy_payload(year: int, race_name: str):
+def load_strategy_payload(year: int, race_name: str, archive_only: bool):
     """Load telemetry and cache the processed data for this race."""
-    return process_telemetry_pipeline(load_race_session(year, race_name))
+    return process_telemetry_pipeline(load_race_session(year, race_name, archive_only=archive_only))
 
 
 @st.cache_resource(show_spinner=False)
@@ -67,7 +67,7 @@ def render_strategy_dashboard():
 
     with st.spinner(f"Downloading telemetry for {st.session_state['race']}..."):
         try:
-            backend_payload, error_msg = load_strategy_payload(st.session_state["year"], st.session_state["race"])
+            backend_payload, error_msg = load_strategy_payload(st.session_state["year"], st.session_state["race"], archive_only)
         except RaceTelemetryUnavailable as exc:
             st.warning(f"{exc} You can still run the strategy dashboard using Archived races.")
             return
@@ -217,7 +217,7 @@ if not snapshot_only():
     archive_only = race_source == "Archived races"
 
 default_season = 2024
-schedule_loader = archived_races
+schedule_loader = archived_races if archive_only else get_schedule
 with st.spinner(f"Loading {default_season} schedule..."):
     default_races = schedule_loader(default_season)
 
@@ -237,7 +237,7 @@ with tab_strategy:
         current_race=default_race,
         schedule_loader=schedule_loader,
         on_load_requested=load_requested_race,
-        seasons=available_seasons(),
+        seasons=available_seasons(archive_only),
     )
 
     if "year" in st.session_state and "race" in st.session_state and st.session_state.get("data_loaded"):

@@ -26,7 +26,9 @@ def snapshot_only() -> bool:
     return not (os.getenv("F1_USERNAME") and os.getenv("F1_PASSWORD"))
 
 
-def available_seasons() -> list[int]:
+def available_seasons(archive_only: bool = True) -> list[int]:
+    if not archive_only:
+        return [2025, 2024]
     return sorted({season for season, _ in SNAPSHOTS}, reverse=True)
 
 

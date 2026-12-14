@@ -1825,7 +1825,7 @@ def predict_stint_degradation_curve(
     return np.array(lin_vals, dtype=float), np.array(xgb_vals, dtype=float)
 
 
-def prepare_race_data(year: int, gp_name: str, include_session: bool = True) -> dict:
+def prepare_race_data(year: int, gp_name: str, include_session: bool = True, archive_only: bool | None = None) -> dict:
     """
     Load session, replay table, and prepare per-race G3/G4 models, circuit physics,
     and residuals for race review (without cross-race Bahrain leakage).
@@ -1844,7 +1844,7 @@ def prepare_race_data(year: int, gp_name: str, include_session: bool = True) -> 
 
     g3_linear_slopes = {1: -0.0984, 2: -0.1579, 3: -0.0109}
 
-    session = load_race_session(year, gp_name)
+    session = load_race_session(year, gp_name, archive_only=archive_only)
 
     replay_table = load_replay_table(year, gp_name, session=session)
     circuit_physics, overtaking_difficulty = get_circuit_metadata(gp_name)

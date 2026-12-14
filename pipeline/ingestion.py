@@ -68,12 +68,13 @@ def require_strategy_telemetry(session) -> tuple[pd.DataFrame, pd.DataFrame, pd.
     )
 
 
-def load_race_session(season: int, race: str):
+def load_race_session(season: int, race: str, archive_only: bool | None = None):
     """Load a Grand Prix race session with weather telemetry enabled."""
-    snapshot = load_snapshot(season, race)
-    if snapshot is not None:
-        return snapshot
-    if snapshot_only():
+    if archive_only is not False:
+        snapshot = load_snapshot(season, race)
+        if snapshot is not None:
+            return snapshot
+    if archive_only or snapshot_only():
         raise RaceTelemetryUnavailable("This race has no bundled telemetry. Select an archived race.")
     session = fastf1.get_session(season, race, 'R')
     session.load(weather=True, messages=False, telemetry=False)
